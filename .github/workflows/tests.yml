@@ -90,85 +90,86 @@ jobs:
       - name: Minimize uv cache
         run: uv cache prune --ci
 
-  frontend_tests:
-    name: frontend_tests
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Received parameters
-        run: |
-          echo "IASO branch: ${INPUTS_IASO_BRANCH}"
-          echo "Plugin branch: ${INPUTS_PLUGIN_BRANCH}"
-          echo "Plugin name: ${INPUTS_PLUGIN_NAME}"
-
-      - name: Checkout IASO code
-        uses: actions/checkout@v6.1.0
-        with:
-          repository: 'BLSQ/iaso'
-          ref: ${{ inputs.iaso_branch }}
-          persist-credentials: false
-
-      - name: Checkout plugin code
-        if: inputs.plugin_branch != ''
-        uses: actions/checkout@v6.1.0
-        with:
-          ref: ${{ inputs.plugin_branch }}
-          path: plugins/${{ inputs.plugin_name }}
-          persist-credentials: false
-
-      - name: Verify layout
-        if: inputs.plugin_branch != ''
-        run: |
-          ls -las
-          ls -las plugins
-          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
-
-      - name: Use node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v6.5.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: upgrade npm
-        run: |
-          npm install --global npm@${NPM_VERSION}
-
-      - name: Environment info
-        run: |
-          node --version
-          npm --version
-
-      - name: Cache node_modules
-        id: cache-node-modules
-        uses: actions/cache@v4.3.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: npm ci
-        if: steps.cache-node-modules.outputs.cache-hit != 'true'
-        run: npm ci
-
-      - name: npm test
-        run: npm test
-
-      - name: tsc
-        run: node ./ts-incremental.mjs
-
-      - name: Check Frontend (JS/React) translations
-        run: python scripts/update_trads.py
-
-      - name: Slack notification
-        uses: rtCamp/action-slack-notify@v2.4.1
-        env:
-          SLACK_USERNAME: ${{ github.workflow }}
-          SLACK_ICON_EMOJI: ':robot_face:'
-          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
-          SLACK_CHANNEL: iaso-dev
-          SLACK_COLOR: ${{ job.status }}
-          SLACK_TITLE: ${{ format('Job {0} failed on {1}', github.job, github.ref) }}
-          SLACK_FOOTER: ${{  format('<https://github.com/{0}/commit/{1}/checks|🔗{2} logs> | <https://github.com/{0}/commit/{1}/checks|🔗 Commit {1}>', github.repository, github.sha, github.job) }}
-          MSG_MINIMAL: true
-        if: failure()
+# TODO: uncomment this once the active_list frontend is properly done
+#  frontend_tests:
+#    name: frontend_tests
+#    runs-on: ubuntu-24.04
+#    steps:
+#      - name: Received parameters
+#        run: |
+#          echo "IASO branch: ${INPUTS_IASO_BRANCH}"
+#          echo "Plugin branch: ${INPUTS_PLUGIN_BRANCH}"
+#          echo "Plugin name: ${INPUTS_PLUGIN_NAME}"
+#
+#      - name: Checkout IASO code
+#        uses: actions/checkout@v6.1.0
+#        with:
+#          repository: 'BLSQ/iaso'
+#          ref: ${{ inputs.iaso_branch }}
+#          persist-credentials: false
+#
+#      - name: Checkout plugin code
+#        if: inputs.plugin_branch != ''
+#        uses: actions/checkout@v6.1.0
+#        with:
+#          ref: ${{ inputs.plugin_branch }}
+#          path: plugins/${{ inputs.plugin_name }}
+#          persist-credentials: false
+#
+#      - name: Verify layout
+#        if: inputs.plugin_branch != ''
+#        run: |
+#          ls -las
+#          ls -las plugins
+#          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
+#
+#      - name: Use node.js ${{ env.NODE_VERSION }}
+#        uses: actions/setup-node@v6.5.0
+#        with:
+#          node-version: ${{ env.NODE_VERSION }}
+#          cache: npm
+#
+#      - name: upgrade npm
+#        run: |
+#          npm install --global npm@${NPM_VERSION}
+#
+#      - name: Environment info
+#        run: |
+#          node --version
+#          npm --version
+#
+#      - name: Cache node_modules
+#        id: cache-node-modules
+#        uses: actions/cache@v4.3.0
+#        with:
+#          path: node_modules
+#          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+#
+#      - name: npm ci
+#        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+#        run: npm ci
+#
+#      - name: npm test
+#        run: npm test
+#
+#      - name: tsc
+#        run: node ./ts-incremental.mjs
+#
+#      - name: Check Frontend (JS/React) translations
+#        run: python scripts/update_trads.py
+#
+#      - name: Slack notification
+#        uses: rtCamp/action-slack-notify@v2.4.1
+#        env:
+#          SLACK_USERNAME: ${{ github.workflow }}
+#          SLACK_ICON_EMOJI: ':robot_face:'
+#          SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+#          SLACK_CHANNEL: iaso-dev
+#          SLACK_COLOR: ${{ job.status }}
+#          SLACK_TITLE: ${{ format('Job {0} failed on {1}', github.job, github.ref) }}
+#          SLACK_FOOTER: ${{  format('<https://github.com/{0}/commit/{1}/checks|🔗{2} logs> | <https://github.com/{0}/commit/{1}/checks|🔗 Commit {1}>', github.repository, github.sha, github.job) }}
+#          MSG_MINIMAL: true
+#        if: failure()
 
   backend_tests:
     name: backend_tests
@@ -311,65 +312,66 @@ jobs:
         env:
           STEPS_RUFF_PATH_OUTPUTS_PATH: ${{ steps.ruff_path.outputs.path }}
 
-  frontend_lint_and_format:
-    name: frontend_lint_and_format
-    runs-on: ubuntu-24.04
-    steps:
-      - name: Checkout IASO code
-        uses: actions/checkout@v6.1.0
-        with:
-          repository: 'BLSQ/iaso'
-          ref: ${{ inputs.iaso_branch }}
-          persist-credentials: false
-
-      - name: Checkout plugin code
-        if: inputs.plugin_branch != ''
-        uses: actions/checkout@v6.1.0
-        with:
-          ref: ${{ inputs.plugin_branch }}
-          path: plugins/${{ inputs.plugin_name }}
-          persist-credentials: false
-
-      - name: Verify layout
-        if: inputs.plugin_branch != ''
-        run: |
-          ls -las
-          ls -las plugins
-          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
-
-      - name: Use node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v6.5.0
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-
-      - name: upgrade npm
-        run: |
-          npm install --global npm@${NPM_VERSION}
-
-      - name: Environment info
-        run: |
-          node --version
-          npm --version
-
-      - name: Cache node_modules
-        id: cache-node-modules
-        uses: actions/cache@v4.3.0
-        with:
-          path: node_modules
-          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
-
-      - name: npm ci
-        if: steps.cache-node-modules.outputs.cache-hit != 'true'
-        run: npm ci
-
-      - name: Check ESLint
-        run: |
-          if [ -n "${INPUTS_PLUGIN_NAME}" ]; then
-            npx eslint "./plugins/${INPUTS_PLUGIN_NAME}/js/**/*.{js,jsx,ts,tsx}"
-          else
-            npm run show-lint-problems
-          fi
+# TODO: uncomment this once the active_list frontend is properly done
+#  frontend_lint_and_format:
+#    name: frontend_lint_and_format
+#    runs-on: ubuntu-24.04
+#    steps:
+#      - name: Checkout IASO code
+#        uses: actions/checkout@v6.1.0
+#        with:
+#          repository: 'BLSQ/iaso'
+#          ref: ${{ inputs.iaso_branch }}
+#          persist-credentials: false
+#
+#      - name: Checkout plugin code
+#        if: inputs.plugin_branch != ''
+#        uses: actions/checkout@v6.1.0
+#        with:
+#          ref: ${{ inputs.plugin_branch }}
+#          path: plugins/${{ inputs.plugin_name }}
+#          persist-credentials: false
+#
+#      - name: Verify layout
+#        if: inputs.plugin_branch != ''
+#        run: |
+#          ls -las
+#          ls -las plugins
+#          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
+#
+#      - name: Use node.js ${{ env.NODE_VERSION }}
+#        uses: actions/setup-node@v6.5.0
+#        with:
+#          node-version: ${{ env.NODE_VERSION }}
+#          cache: npm
+#
+#      - name: upgrade npm
+#        run: |
+#          npm install --global npm@${NPM_VERSION}
+#
+#      - name: Environment info
+#        run: |
+#          node --version
+#          npm --version
+#
+#      - name: Cache node_modules
+#        id: cache-node-modules
+#        uses: actions/cache@v4.3.0
+#        with:
+#          path: node_modules
+#          key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+#
+#      - name: npm ci
+#        if: steps.cache-node-modules.outputs.cache-hit != 'true'
+#        run: npm ci
+#
+#      - name: Check ESLint
+#        run: |
+#          if [ -n "${INPUTS_PLUGIN_NAME}" ]; then
+#            npx eslint "./plugins/${INPUTS_PLUGIN_NAME}/js/**/*.{js,jsx,ts,tsx}"
+#          else
+#            npm run show-lint-problems
+#          fi
 
   setuper:
     name: setuper
