@@ -273,11 +273,21 @@ jobs:
             echo "exclusion_tags=--exclude-tag=externaltools --exclude-tag=trypelim" >> $GITHUB_OUTPUT
           fi
 
+      - name: Compute test parallelization - don't run tests in parallel if there is a plugin
+        id: compute_parallelization
+        run: |
+          if [ -n "${INPUTS_PLUGIN_NAME}" ]; then
+            echo "parallelization=" >> $GITHUB_OUTPUT
+          else
+            echo "parallelization=--parallel auto" >> $GITHUB_OUTPUT
+          fi
+
       - name: Django tests
         env:
+          PARALLELIZATION: ${{ steps.compute_parallelization.outputs.parallelization }}
           EXCLUSION_TAGS: ${{ steps.compute_exclusion_tags.outputs.exclusion_tags }}
         run: |
-          uv run python -W "ignore" manage.py test ${EXCLUSION_TAGS}
+          uv run python -W "ignore" manage.py test ${PARALLELIZATION} ${EXCLUSION_TAGS}
 
       - name: Slack notification
         uses: rtCamp/action-slack-notify@v2.4.1
