@@ -264,9 +264,20 @@ jobs:
       - name: Check for missing migrations
         run: uv run python manage.py makemigrations --check
 
-      - name: Django tests
+      - name: Compute exclusion test tags - don't run trypelim tests if there is no plugin
+        id: compute_exclusion_tags
         run: |
-          uv run python -W "ignore" manage.py test --exclude-tag=selenium --exclude-tag=externaltools
+          if [ -n "${INPUTS_PLUGIN_NAME}" ]; then
+            echo "exclusion_tags=--exclude-tag=externaltools" >> $GITHUB_OUTPUT
+          else
+            echo "exclusion_tags=--exclude-tag=externaltools --exclude-tag=trypelim" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Django tests
+        env:
+          EXCLUSION_TAGS: ${{ steps.compute_exclusion_tags.outputs.exclusion_tags }}
+        run: |
+          uv run python -W "ignore" manage.py test ${EXCLUSION_TAGS}
 
       - name: Slack notification
         uses: rtCamp/action-slack-notify@v2.4.1
