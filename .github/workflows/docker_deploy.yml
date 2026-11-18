@@ -65,7 +65,7 @@ jobs:
       - name: Set configs
         id: vars
         env:
-          DEFAULT_SLACK_CHANNEL: cloud-alerts
+          DEFAULT_SLACK_CHANNEL: iasops
           EVENT_SLACK_CHANNEL: ${{ github.event.inputs.slack_channel }}
         run: |
           echo "slack_channel=${EVENT_SLACK_CHANNEL:-$DEFAULT_SLACK_CHANNEL}" >> $GITHUB_OUTPUT
