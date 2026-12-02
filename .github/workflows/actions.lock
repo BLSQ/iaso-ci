@@ -3,6 +3,10 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
+    '.github/workflows/ci-security.yml':
+        - 'actions/checkout@v6.1.0'
+        - 'astral-sh/setup-uv@v8.1.0'
+        - 'github/gh-actions-lock@verify/v0.5.1'
     '.github/workflows/config.yml': []
     '.github/workflows/dco.yml':
         - 'actions/checkout@v6.1.0'
@@ -72,6 +76,11 @@ dependencies:
         commit: 'sha1-f87e5991a6d7451dcb8d9637bfbc97413f497069'
         owner_id: 5429470
         repo_id: 288485773
+    'github/gh-actions-lock@verify/v0.5.1':
+        ref: 'verify/v0.5.1'
+        commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
+        owner_id: 9919
+        repo_id: 1217640442
     'lovetoknow/slackify-markdown-action@698a1d4d0ff1794152a93c03ee8ca5e03a310d4e':
         ref: 'v1.1.1'
         commit: 'sha1-698a1d4d0ff1794152a93c03ee8ca5e03a310d4e'

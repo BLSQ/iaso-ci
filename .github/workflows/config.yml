@@ -37,6 +37,12 @@ on:
         description: Resolved plugin branch to build from (if applicable)
         value: ${{ jobs.config.outputs.plugin_branch }}
 
+# Inputs exposed once as env vars, so `run:` scripts never expand `${{ inputs.* }}` (template injection).
+env:
+  INPUTS_BRANCH: ${{ inputs.branch }}
+  INPUTS_PR_TITLE: ${{ inputs.pr_title }}
+  INPUTS_PLUGIN_NAME: ${{ inputs.plugin_name }}
+
 jobs:
   config:
     runs-on: ubuntu-24.04
@@ -52,25 +58,23 @@ jobs:
     steps:
       - name: Received parameters
         run: |
-          echo "Branch: ${{ inputs.branch }}"
-          echo "PR Title: ${{ inputs.pr_title }}"
-          echo "Plugin name: ${{ inputs.plugin_name }}"
+          echo "Branch: ${INPUTS_BRANCH}"
+          echo "PR Title: ${INPUTS_PR_TITLE}"
+          echo "Plugin name: ${INPUTS_PLUGIN_NAME}"
 
       - name: Determine ticket code (slug) from PR title or branch name. Warn if not found
         id: slug
         env:
           GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ inputs.branch }}
-          PR_TITLE: ${{ inputs.pr_title }}
         run: |
-          ticket_code=$(echo "${PR_TITLE}" | grep -Eo '[a-zA-Z_0-9]+-[1-9][0-9]*' || true)
+          ticket_code=$(echo "${INPUTS_PR_TITLE}" | grep -Eo '[a-zA-Z_0-9]+-[1-9][0-9]*' || true)
           if [ -z "${ticket_code}" ]; then
-            echo "Unable to parse ticket code (slug) from PR title ${PR_TITLE}. Trying branch name ${BRANCH}"
+            echo "Unable to parse ticket code (slug) from PR title ${INPUTS_PR_TITLE}. Trying branch name ${INPUTS_BRANCH}"
 
-            ticket_code=$(echo "${BRANCH}" | grep -Eo '[a-zA-Z_]+(-|_|:|\ )[1-9][0-9]*' || true)
+            ticket_code=$(echo "${INPUTS_BRANCH}" | grep -Eo '[a-zA-Z_]+(-|_|:|\ )[1-9][0-9]*' || true)
 
             if [ -z "${ticket_code}" ] && [ -n "${{ github.event.pull_request.number }}" ]; then
-              BODY=$(printf "⚠️ **[WARN] Ticket code in PR title (\`%s\`) not found**.\nTried unsuccessfully to parse from branch (\`%s\`).\nImage will not be tagged with a ticket code (slug)." "${PR_TITLE}" "${BRANCH}")
+              BODY=$(printf "⚠️ **[WARN] Ticket code in PR title (\`%s\`) not found**.\nTried unsuccessfully to parse from branch (\`%s\`).\nImage will not be tagged with a ticket code (slug)." "${INPUTS_PR_TITLE}" "${INPUTS_BRANCH}")
               gh pr comment "${{ github.event.pull_request.number }}" \
                 --repo "${{ github.repository }}" \
                 --body "${BODY}"
@@ -90,33 +94,32 @@ jobs:
         env:
           SLUG: ${{ steps.slug.outputs.slug }}
           SHORT_SHA: ${{ steps.short_sha.outputs.short_sha }}
-          BRANCH: ${{ inputs.branch }}
         run: |
           TAGS="${SHORT_SHA}"
           if [ -n "${SLUG}" ]; then
             TAGS="${SLUG},${TAGS}"
           fi
-          if [ "${BRANCH}" = "develop" ] || [ "${BRANCH}" = "main" ]; then
-            TAGS="${TAGS},${BRANCH}"
+          if [ "${INPUTS_BRANCH}" = "develop" ] || [ "${INPUTS_BRANCH}" = "main" ]; then
+            TAGS="${TAGS},${INPUTS_BRANCH}"
           fi
           echo "image_tags=${TAGS}" >> $GITHUB_OUTPUT
 
       - name: Resolve core and plugin branches
         id: resolve
         run: |
-          if [ -n "${{ inputs.plugin_name }}" ]; then
-            echo "Resolving plugin branch for '${{ inputs.plugin_name }}'..."
-            if git ls-remote --exit-code --heads "https://github.com/BLSQ/iaso.git" "${{ inputs.branch }}" >/dev/null 2>&1; then
-              echo "Matching branch '${{ inputs.branch }}' found in BLSQ/iaso."
-              echo "iaso_branch=${{ inputs.branch }}" >> "$GITHUB_OUTPUT"
-              echo "plugin_branch=${{ inputs.branch }}" >> "$GITHUB_OUTPUT"
+          if [ -n "${INPUTS_PLUGIN_NAME}" ]; then
+            echo "Resolving plugin branch for '${INPUTS_PLUGIN_NAME}'..."
+            if git ls-remote --exit-code --heads "https://github.com/BLSQ/iaso.git" "${INPUTS_BRANCH}" >/dev/null 2>&1; then
+              echo "Matching branch '${INPUTS_BRANCH}' found in BLSQ/iaso."
+              echo "iaso_branch=${INPUTS_BRANCH}" >> "$GITHUB_OUTPUT"
+              echo "plugin_branch=${INPUTS_BRANCH}" >> "$GITHUB_OUTPUT"
             else
               echo "No matching branch in BLSQ/iaso. Using default 'develop'."
               echo "iaso_branch=develop" >> "$GITHUB_OUTPUT"
-              echo "plugin_branch=${{ inputs.branch }}" >> "$GITHUB_OUTPUT"
+              echo "plugin_branch=${INPUTS_BRANCH}" >> "$GITHUB_OUTPUT"
             fi
           else
             echo "No plugin, core iaso only..."
-            echo "iaso_branch=${{ inputs.branch }}" >> "$GITHUB_OUTPUT"
+            echo "iaso_branch=${INPUTS_BRANCH}" >> "$GITHUB_OUTPUT"
             echo "plugin_branch=''" >> "$GITHUB_OUTPUT"
           fi

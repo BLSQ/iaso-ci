@@ -24,6 +24,11 @@ permissions:
   contents: read
 
 env:
+  # Inputs exposed once as env vars, so `run:` scripts never expand `${{ inputs.* }}` (template injection).
+  INPUTS_IASO_BRANCH: ${{ inputs.iaso_branch }}
+  INPUTS_PLUGIN_BRANCH: ${{ inputs.plugin_branch }}
+  INPUTS_PLUGIN_NAME: ${{ inputs.plugin_name }}
+
   DEBUG: true
   DJANGO_SETTINGS_MODULE: hat.settings
   DJANGO_SUPERUSER_EMAIL: admin@iaso.com
@@ -40,7 +45,6 @@ env:
   SECRET_KEY: secret
   UV_CACHE_DIR: /tmp/.uv-cache
 
-
 jobs:
   uv_cache:
     runs-on: ubuntu-24.04
@@ -50,6 +54,7 @@ jobs:
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
+          persist-credentials: false
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
@@ -57,13 +62,14 @@ jobs:
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
+          persist-credentials: false
 
       - name: Verify layout
         if: inputs.plugin_branch != ''
         run: |
           ls -las
           ls -las plugins
-          ls -las plugins/${{ inputs.plugin_name }}
+          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
 
       - name: Install Python 3.9
         uses: actions/setup-python@v6.3.0
@@ -88,15 +94,16 @@ jobs:
     steps:
       - name: Received parameters
         run: |
-          echo "IASO branch: ${{ inputs.iaso_branch }}"
-          echo "Plugin branch: ${{ inputs.plugin_branch }}"
-          echo "Plugin name: ${{ inputs.plugin_name }}"
+          echo "IASO branch: ${INPUTS_IASO_BRANCH}"
+          echo "Plugin branch: ${INPUTS_PLUGIN_BRANCH}"
+          echo "Plugin name: ${INPUTS_PLUGIN_NAME}"
 
       - name: Checkout IASO code
         uses: actions/checkout@v6.1.0
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
+          persist-credentials: false
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
@@ -104,13 +111,14 @@ jobs:
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
+          persist-credentials: false
 
       - name: Verify layout
         if: inputs.plugin_branch != ''
         run: |
           ls -las
           ls -las plugins
-          ls -las plugins/${{ inputs.plugin_name }}
+          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
 
       - name: Use node.js ${{ env.NODE_VERSION }}
         uses: actions/setup-node@v6.5.0
@@ -180,6 +188,7 @@ jobs:
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
+          persist-credentials: false
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
@@ -187,13 +196,14 @@ jobs:
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
+          persist-credentials: false
 
       - name: Verify layout
         if: inputs.plugin_branch != ''
         run: |
           ls -las
           ls -las plugins
-          ls -las plugins/${{ inputs.plugin_name }}
+          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
 
       - name: Install Python 3.9
         uses: actions/setup-python@v6.3.0
@@ -255,6 +265,7 @@ jobs:
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
+          persist-credentials: false
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
@@ -262,13 +273,14 @@ jobs:
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
+          persist-credentials: false
 
       - name: Verify layout
         if: inputs.plugin_branch != ''
         run: |
           ls -las
           ls -las plugins
-          ls -las plugins/${{ inputs.plugin_name }}
+          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
 
       - name: Install ruff
         uses: astral-sh/ruff-action@v4.0.0
@@ -279,17 +291,21 @@ jobs:
       - name: Resolve ruff target path
         id: ruff_path
         run: |
-          if [ -n "${{ inputs.plugin_name }}" ]; then
-            echo "path=plugins/${{ inputs.plugin_name }}/" >> "$GITHUB_OUTPUT"
+          if [ -n "${INPUTS_PLUGIN_NAME}" ]; then
+            echo "path=plugins/${INPUTS_PLUGIN_NAME}/" >> "$GITHUB_OUTPUT"
           else
             echo "path=." >> "$GITHUB_OUTPUT"
           fi
 
       - name: Linting with ruff
-        run: ruff check --output-format=github ${{ steps.ruff_path.outputs.path }}
+        run: ruff check --output-format=github "${STEPS_RUFF_PATH_OUTPUTS_PATH}"
+        env:
+          STEPS_RUFF_PATH_OUTPUTS_PATH: ${{ steps.ruff_path.outputs.path }}
 
       - name: Formatting with ruff
-        run: ruff format --check ${{ steps.ruff_path.outputs.path }}
+        run: ruff format --check "${STEPS_RUFF_PATH_OUTPUTS_PATH}"
+        env:
+          STEPS_RUFF_PATH_OUTPUTS_PATH: ${{ steps.ruff_path.outputs.path }}
 
   frontend_lint_and_format:
     runs-on: ubuntu-24.04
@@ -299,6 +315,7 @@ jobs:
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
+          persist-credentials: false
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
@@ -306,13 +323,14 @@ jobs:
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
+          persist-credentials: false
 
       - name: Verify layout
         if: inputs.plugin_branch != ''
         run: |
           ls -las
           ls -las plugins
-          ls -las plugins/${{ inputs.plugin_name }}
+          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
 
       - name: Use node.js ${{ env.NODE_VERSION }}
         uses: actions/setup-node@v6.5.0
@@ -340,17 +358,13 @@ jobs:
         if: steps.cache-node-modules.outputs.cache-hit != 'true'
         run: npm ci
 
-      - name: Resolve ESLint command
-        id: eslint
-        run: |
-          if [ -n "${{ inputs.plugin_name }}" ]; then
-            echo "command=npx eslint \"./plugins/${{ inputs.plugin_name }}/js/**/*.{js,jsx,ts,tsx}\"" >> "$GITHUB_OUTPUT"
-          else
-            echo "command=npm run show-lint-problems" >> "$GITHUB_OUTPUT"
-          fi
-
       - name: Check ESLint
-        run: ${{ steps.eslint.outputs.command }}
+        run: |
+          if [ -n "${INPUTS_PLUGIN_NAME}" ]; then
+            npx eslint "./plugins/${INPUTS_PLUGIN_NAME}/js/**/*.{js,jsx,ts,tsx}"
+          else
+            npm run show-lint-problems
+          fi
 
   setuper:
     needs: [ uv_cache ]
@@ -372,6 +386,7 @@ jobs:
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
+          persist-credentials: false
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
@@ -379,13 +394,14 @@ jobs:
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
+          persist-credentials: false
 
       - name: Verify layout
         if: inputs.plugin_branch != ''
         run: |
           ls -las
           ls -las plugins
-          ls -las plugins/${{ inputs.plugin_name }}
+          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
 
       - name: Install Python 3.9
         uses: actions/setup-python@v6.3.0
