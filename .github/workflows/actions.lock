@@ -3,7 +3,7 @@
 # Docs: https://gh.io/actions-lockfile
 version: 'v0.0.3'
 workflows:
-    '.github/workflows/ci-security.yml':
+    '.github/workflows/_ci-security.yml':
         - 'actions/checkout@v6.1.0'
         - 'astral-sh/setup-uv@v8.1.0'
         - 'github/gh-actions-lock@verify/v0.5.1'

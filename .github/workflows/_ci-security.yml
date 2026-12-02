@@ -1,6 +1,6 @@
 # Security checks for this repository's own workflows.
 # Private to iaso-ci: no `workflow_call` trigger, so IASO and plugins cannot call it.
-name: CI security
+name: internal / CI security
 
 on:
   pull_request:
