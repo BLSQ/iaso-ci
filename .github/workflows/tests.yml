@@ -46,14 +46,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout IASO code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
@@ -66,7 +66,7 @@ jobs:
           ls -las plugins/${{ inputs.plugin_name }}
 
       - name: Install Python 3.9
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v6.3.0
         with:
           python-version-file: "pyproject.toml"
 
@@ -93,14 +93,14 @@ jobs:
           echo "Plugin name: ${{ inputs.plugin_name }}"
 
       - name: Checkout IASO code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
@@ -113,7 +113,7 @@ jobs:
           ls -las plugins/${{ inputs.plugin_name }}
 
       - name: Use node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v6.5.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -129,7 +129,7 @@ jobs:
 
       - name: Cache node_modules
         id: cache-node-modules
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -148,7 +148,7 @@ jobs:
         run: python scripts/update_trads.py
 
       - name: Slack notification
-        uses: rtCamp/action-slack-notify@v2
+        uses: rtCamp/action-slack-notify@v2.4.1
         env:
           SLACK_USERNAME: ${{ github.workflow }}
           SLACK_ICON_EMOJI: ':robot_face:'
@@ -176,14 +176,14 @@ jobs:
         options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - name: Checkout IASO code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
@@ -196,7 +196,7 @@ jobs:
           ls -las plugins/${{ inputs.plugin_name }}
 
       - name: Install Python 3.9
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v6.3.0
         with:
           python-version-file: "pyproject.toml"
 
@@ -235,7 +235,7 @@ jobs:
           # --parallel: run the suite across one process per CPU core (see IA-5186)
 
       - name: Slack notification
-        uses: rtCamp/action-slack-notify@v2
+        uses: rtCamp/action-slack-notify@v2.4.1
         env:
           SLACK_USERNAME: ${{ github.workflow }}
           SLACK_ICON_EMOJI: ':robot_face:'
@@ -251,14 +251,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout IASO code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
@@ -295,14 +295,14 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout IASO code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
@@ -315,7 +315,7 @@ jobs:
           ls -las plugins/${{ inputs.plugin_name }}
 
       - name: Use node.js ${{ env.NODE_VERSION }}
-        uses: actions/setup-node@v6
+        uses: actions/setup-node@v6.5.0
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
@@ -331,7 +331,7 @@ jobs:
 
       - name: Cache node_modules
         id: cache-node-modules
-        uses: actions/cache@v4
+        uses: actions/cache@v4.3.0
         with:
           path: node_modules
           key: node-modules-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
@@ -368,14 +368,14 @@ jobs:
         options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
     steps:
       - name: Checkout IASO code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
@@ -388,7 +388,7 @@ jobs:
           ls -las plugins/${{ inputs.plugin_name }}
 
       - name: Install Python 3.9
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v6.3.0
         with:
           python-version-file: "pyproject.toml"
 
