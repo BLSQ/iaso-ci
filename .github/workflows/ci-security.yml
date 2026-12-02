@@ -1,0 +1,53 @@
+# Security checks for this repository's own workflows.
+# Private to iaso-ci: no `workflow_call` trigger, so IASO and plugins cannot call it.
+name: CI security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  zizmor:
+    name: zizmor
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@v8.1.0
+        with:
+          # Pin uv itself and verify the download (sha256 of uv-x86_64-unknown-linux-gnu.tar.gz).
+          version: "0.13.9"
+          checksum: "a7fbaff2b9a271d85c1bdb540941090fd1ce011797b4abeb48e4dcd39c2471d5"
+          enable-cache: false
+
+      # zizmor is pinned in pyproject.toml and hash-locked in uv.lock; --locked fails if they drift.
+      - name: Run zizmor
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: uv run --only-group lint --locked zizmor --format=github .
+
+  verify-lockfile:
+    # Fails when .github/workflows/actions.lock is out of sync with the workflows,
+    # or when a locked pin no longer verifies upstream.
+    name: verify actions.lock
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v6.1.0
+        with:
+          persist-credentials: false
+
+      # Downloads the gh-actions-lock binary and checks it against the checksums.json shipped in the action.
+      - uses: github/gh-actions-lock@verify/v0.5.1
