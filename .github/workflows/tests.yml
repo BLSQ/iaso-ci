@@ -47,6 +47,7 @@ env:
 
 jobs:
   uv_cache:
+    name: uv_cache
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout IASO code
@@ -90,6 +91,7 @@ jobs:
         run: uv cache prune --ci
 
   frontend_tests:
+    name: frontend_tests
     runs-on: ubuntu-24.04
     steps:
       - name: Received parameters
@@ -128,7 +130,7 @@ jobs:
 
       - name: upgrade npm
         run: |
-          npm install --global npm@${{ env.NPM_VERSION }}
+          npm install --global npm@${NPM_VERSION}
 
       - name: Environment info
         run: |
@@ -169,6 +171,7 @@ jobs:
         if: failure()
 
   backend_tests:
+    name: backend_tests
     needs: [ uv_cache ]
     runs-on: ubuntu-24.04
     services:
@@ -258,6 +261,7 @@ jobs:
         if: failure()
 
   backend_lint_and_format:
+    name: backend_lint_and_format
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout IASO code
@@ -308,6 +312,7 @@ jobs:
           STEPS_RUFF_PATH_OUTPUTS_PATH: ${{ steps.ruff_path.outputs.path }}
 
   frontend_lint_and_format:
+    name: frontend_lint_and_format
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout IASO code
@@ -340,7 +345,7 @@ jobs:
 
       - name: upgrade npm
         run: |
-          npm install --global npm@${{ env.NPM_VERSION }}
+          npm install --global npm@${NPM_VERSION}
 
       - name: Environment info
         run: |
@@ -367,6 +372,7 @@ jobs:
           fi
 
   setuper:
+    name: setuper
     needs: [ uv_cache ]
     runs-on: ubuntu-24.04
     services:
@@ -460,8 +466,8 @@ jobs:
       - name: Run setuper
         run: |
           uv run python setuper/setuper.py \
-            -u ${{ env.DJANGO_SUPERUSER_USERNAME }} \
-            -p ${{ env.DJANGO_SUPERUSER_PASSWORD }} \
+            -u ${DJANGO_SUPERUSER_USERNAME} \
+            -p ${DJANGO_SUPERUSER_PASSWORD} \
             -s "http://localhost:8081" \
             -a \
             -n ci

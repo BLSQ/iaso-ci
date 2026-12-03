@@ -33,8 +33,7 @@ on:
         type: string
 
 permissions:
-  contents: read
-  packages: read
+  contents: read # actions/checkout of the IASO and plugin repositories
 
 # Inputs exposed once as env vars, so `run:` scripts never expand `${{ inputs.* }}` (template injection).
 env:
@@ -47,6 +46,7 @@ env:
 
 jobs:
   config:
+    name: config
     runs-on: ubuntu-24.04
     outputs:
       slack_channel: ${{ steps.vars.outputs.slack_channel }}
@@ -88,6 +88,7 @@ jobs:
           fi
 
   check_image:
+    name: check_image
     needs: config
     runs-on: ubuntu-24.04
     outputs:
@@ -110,6 +111,7 @@ jobs:
           NEEDS_CONFIG_OUTPUTS_REPO: ${{ needs.config.outputs.repo }}
 
   deploy:
+    name: deploy
     needs: [ config, check_image ]
     runs-on: ubuntu-24.04
     env:

@@ -23,6 +23,8 @@ on:
         type: string
         default: ''
 
+permissions: {}
+
 # Inputs exposed once as env vars, so `run:` scripts never expand `${{ inputs.* }}` (template injection).
 env:
   INPUTS_IASO_BRANCH: ${{ inputs.iaso_branch }}
@@ -32,6 +34,7 @@ env:
 
 jobs:
   docker_build:
+    name: docker_build
     runs-on: ubuntu-24.04
     permissions:
       contents: read
