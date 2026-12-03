@@ -37,10 +37,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: uv run --only-group lint --locked zizmor --format=github . --persona=auditor
 
-  verify-lockfile:
+  verify_lockfile:
     # Fails when .github/workflows/actions.lock is out of sync with the workflows,
     # or when a locked pin no longer verifies upstream.
-    name: verify actions.lock
+    name: verify_lockfile
     runs-on: ubuntu-24.04
     permissions:
       contents: read
