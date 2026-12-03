@@ -36,7 +36,7 @@ Call them with `uses: BLSQ/iaso-ci/.github/workflows/<file>@main`.
   gh actions-lock
   ```
 
-- **zizmor:** pinned in [`pyproject.toml`](pyproject.toml) and hash-locked in [`uv.lock`](uv.lock). Ignore rules live in [`.github/zizmor.yml`](.github/zizmor.yml). To run it locally:
+- **zizmor:** pinned in [`pyproject.toml`](pyproject.toml) and hash-locked in [`uv.lock`](uv.lock). Ignore rules live in [`zizmor.yml`](zizmor.yml). To run it locally:
 
   ```bash
   uv run --only-group lint --locked zizmor .
