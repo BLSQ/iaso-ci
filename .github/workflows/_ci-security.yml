@@ -35,7 +35,7 @@ jobs:
       - name: Run zizmor
         env:
           GH_TOKEN: ${{ github.token }}
-        run: uv run --only-group lint --locked zizmor --format=github .
+        run: uv run --only-group lint --locked zizmor --format=github . --persona=auditor
 
   verify-lockfile:
     # Fails when .github/workflows/actions.lock is out of sync with the workflows,
