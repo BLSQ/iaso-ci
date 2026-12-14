@@ -49,7 +49,6 @@ jobs:
     name: config
     runs-on: ubuntu-24.04
     outputs:
-      slack_channel: ${{ steps.vars.outputs.slack_channel }}
       short_sha: ${{ steps.vars.outputs.short_sha }}
       repo: ${{ steps.repo.outputs.repo }}
     steps:
@@ -64,11 +63,7 @@ jobs:
 
       - name: Set configs
         id: vars
-        env:
-          DEFAULT_SLACK_CHANNEL: iasops
-          EVENT_SLACK_CHANNEL: ${{ github.event.inputs.slack_channel }}
         run: |
-          echo "slack_channel=${EVENT_SLACK_CHANNEL:-$DEFAULT_SLACK_CHANNEL}" >> $GITHUB_OUTPUT
           if [ -n "$GITHUB_SHA" ]; then
             echo "short_sha=${GITHUB_SHA:0:12}" >> $GITHUB_OUTPUT
           else
@@ -116,7 +111,7 @@ jobs:
     runs-on: ubuntu-24.04
     env:
       MSG_MINIMAL: true
-      SLACK_CHANNEL: ${{ needs.config.outputs.slack_channel }}
+      SLACK_CHANNEL: ${{ inputs.slack_channel }}
       SLACK_ICON_EMOJI: ":robot_face:"
       SLACK_USERNAME: ${{ inputs.environment }}
       SLACK_WEBHOOK: ${{ secrets.TEST_SLACK_WEBHOOK }}
