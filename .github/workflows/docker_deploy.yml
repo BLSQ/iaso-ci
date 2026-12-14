@@ -33,11 +33,20 @@ on:
         type: string
 
 permissions:
-  contents: read
-  packages: read
+  contents: read # actions/checkout of the IASO and plugin repositories
+
+# Inputs exposed once as env vars, so `run:` scripts never expand `${{ inputs.* }}` (template injection).
+env:
+  INPUTS_ENVIRONMENT: ${{ inputs.environment }}
+  INPUTS_IASO_BRANCH: ${{ inputs.iaso_branch }}
+  INPUTS_IMAGE_TAG: ${{ inputs.image_tag }}
+  INPUTS_PLUGIN_BRANCH: ${{ inputs.plugin_branch }}
+  INPUTS_PLUGIN_NAME: ${{ inputs.plugin_name }}
+  INPUTS_SLACK_CHANNEL: ${{ inputs.slack_channel }}
 
 jobs:
   config:
+    name: config
     runs-on: ubuntu-24.04
     outputs:
       slack_channel: ${{ steps.vars.outputs.slack_channel }}
@@ -46,19 +55,20 @@ jobs:
     steps:
       - name: Received parameters
         run: |
-          echo "IASO branch: ${{ inputs.iaso_branch }}"
-          echo "Plugin branch: ${{ inputs.plugin_branch }}"
-          echo "Plugin name: ${{ inputs.plugin_name }}"
-          echo "Environment: ${{ inputs.environment }}"
-          echo "Image tag: ${{ inputs.image_tag }}"
-          echo "Slack channel: ${{ inputs.slack_channel }}"
+          echo "IASO branch: ${INPUTS_IASO_BRANCH}"
+          echo "Plugin branch: ${INPUTS_PLUGIN_BRANCH}"
+          echo "Plugin name: ${INPUTS_PLUGIN_NAME}"
+          echo "Environment: ${INPUTS_ENVIRONMENT}"
+          echo "Image tag: ${INPUTS_IMAGE_TAG}"
+          echo "Slack channel: ${INPUTS_SLACK_CHANNEL}"
 
       - name: Set configs
         id: vars
         env:
           DEFAULT_SLACK_CHANNEL: cloud-alerts
+          EVENT_SLACK_CHANNEL: ${{ github.event.inputs.slack_channel }}
         run: |
-          echo "slack_channel=${{ github.event.inputs.slack_channel || env.DEFAULT_SLACK_CHANNEL }}" >> $GITHUB_OUTPUT
+          echo "slack_channel=${EVENT_SLACK_CHANNEL:-$DEFAULT_SLACK_CHANNEL}" >> $GITHUB_OUTPUT
           if [ -n "$GITHUB_SHA" ]; then
             echo "short_sha=${GITHUB_SHA:0:12}" >> $GITHUB_OUTPUT
           else
@@ -68,9 +78,9 @@ jobs:
       - name: Determine image repo
         id: repo
         run: |
-          if [ -n "${{ inputs.plugin_branch }}" ] && [ -n "${{ inputs.plugin_name }}" ]; then
-            echo "repo=${{ inputs.plugin_name }}" >> $GITHUB_OUTPUT
-           elif [ -z "${{ inputs.plugin_branch }}" ] && [ -z "${{ inputs.plugin_name }}" ]; then
+          if [ -n "${INPUTS_PLUGIN_BRANCH}" ] && [ -n "${INPUTS_PLUGIN_NAME}" ]; then
+            echo "repo=${INPUTS_PLUGIN_NAME}" >> $GITHUB_OUTPUT
+           elif [ -z "${INPUTS_PLUGIN_BRANCH}" ] && [ -z "${INPUTS_PLUGIN_NAME}" ]; then
             echo "repo=iaso" >> $GITHUB_OUTPUT
           else
             echo "::error::Both inputs.plugin_branch and inputs.plugin_name must be provided together"
@@ -78,6 +88,7 @@ jobs:
           fi
 
   check_image:
+    name: check_image
     needs: config
     runs-on: ubuntu-24.04
     outputs:
@@ -85,7 +96,7 @@ jobs:
       image_timestamp: ${{ steps.image_data.outputs.image_timestamp }}
     steps:
       - name: Log in to Docker Hub
-        uses: docker/login-action@v4
+        uses: docker/login-action@v4.8.0
         with:
           username: ${{ secrets.DOCKER_USERNAME }}
           password: ${{ secrets.DOCKER_PASSWORD }}
@@ -93,11 +104,14 @@ jobs:
       - name: Pull the image and inspect it to get the digest and timestamp
         id: image_data
         run: |
-          docker pull blsq/${{ needs.config.outputs.repo }}:${{ inputs.image_tag }}
-          echo "image_digest=$(docker image inspect blsq/${{ needs.config.outputs.repo }}:${{ inputs.image_tag }} --format='{{index .RepoDigests 0}}' | cut -d ':' -f2)" >> $GITHUB_OUTPUT
-          echo "image_timestamp=$(docker image inspect blsq/${{ needs.config.outputs.repo }}:${{ inputs.image_tag }} --format='{{ index .Created }}')" >> $GITHUB_OUTPUT
+          docker pull blsq/${NEEDS_CONFIG_OUTPUTS_REPO}:${INPUTS_IMAGE_TAG}
+          echo "image_digest=$(docker image inspect blsq/${NEEDS_CONFIG_OUTPUTS_REPO}:${INPUTS_IMAGE_TAG} --format='{{index .RepoDigests 0}}' | cut -d ':' -f2)" >> $GITHUB_OUTPUT
+          echo "image_timestamp=$(docker image inspect blsq/${NEEDS_CONFIG_OUTPUTS_REPO}:${INPUTS_IMAGE_TAG} --format='{{ index .Created }}')" >> $GITHUB_OUTPUT
+        env:
+          NEEDS_CONFIG_OUTPUTS_REPO: ${{ needs.config.outputs.repo }}
 
   deploy:
+    name: deploy
     needs: [ config, check_image ]
     runs-on: ubuntu-24.04
     env:
@@ -111,7 +125,7 @@ jobs:
 
     steps:
       - name: Slack deployment start
-        uses: rtCamp/action-slack-notify@v2
+        uses: rtCamp/action-slack-notify@v2.4.1
         env:
           SLACK_COLOR: ""
           SLACK_TITLE: Started deployment of ${{ inputs.image_tag }} on ${{ inputs.environment }} ...
@@ -125,29 +139,31 @@ jobs:
            | | / ___ \ ___) | |_| |
           |___/_/   \_\____/ \___/
           ------------------------
-          Deploying ${{ inputs.image_tag }} to ${{ inputs.environment }}, using branch ${{ inputs.iaso_branch }} - plugin branch ${{ inputs.plugin_branch }}
+          Deploying ${INPUTS_IMAGE_TAG} to ${INPUTS_ENVIRONMENT}, using branch ${INPUTS_IASO_BRANCH} - plugin branch ${INPUTS_PLUGIN_BRANCH}
           $(date)
           "
 
       - name: Checkout IASO code
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
+          persist-credentials: false
 
       - name: Checkout plugin code
         if: inputs.plugin_branch != ''
-        uses: actions/checkout@v6
+        uses: actions/checkout@v6.1.0
         with:
           ref: ${{ inputs.plugin_branch }}
           path: plugins/${{ inputs.plugin_name }}
+          persist-credentials: false
 
       - name: Verify layout
         if: inputs.plugin_branch != ''
         run: |
           ls -las
           ls -las plugins
-          ls -las plugins/${{ inputs.plugin_name }}
+          ls -las "plugins/${INPUTS_PLUGIN_NAME}"
 
       - name: Fetch IASO docker compose file
         if : inputs.plugin_branch == ''
@@ -155,7 +171,7 @@ jobs:
 
       - name: Fetch IASO and plugin docker compose files
         if : inputs.plugin_branch != ''
-        run: docker compose -f docker/prod/docker-compose.prod.yml -f plugins/${{ inputs.plugin_name }}/docker-compose.prod.yml config --no-interpolate --no-path-resolution --no-normalize > deployment/docker-compose.yml
+        run: docker compose -f docker/prod/docker-compose.prod.yml -f plugins/${INPUTS_PLUGIN_NAME}/docker-compose.prod.yml config --no-interpolate --no-path-resolution --no-normalize > deployment/docker-compose.yml
 
       - name: Fetch cron.yaml file
         if : inputs.plugin_branch == ''
@@ -163,24 +179,27 @@ jobs:
 
       - name: Fetch cron.yaml from IASO and plugin
         if : inputs.plugin_branch != ''
-        uses: mikefarah/yq@master
+        uses: mikefarah/yq@v4.54.3
         with:
-          cmd:  yq '.cron += load("plugins/${{ inputs.plugin_name }}/cron.yaml").cron' cron.yaml > deployment/cron.yaml
+          cmd:  yq '.cron += load("plugins/" + strenv(INPUTS_PLUGIN_NAME) + "/cron.yaml").cron' cron.yaml > deployment/cron.yaml
 
       - name: Set env vars in beanstalk config
         run: |
           sed -i s/deployed_by_value/${GITHUB_ACTOR}/g ./deployment/.ebextensions/environment.config
           sed -i "s/deployed_on_value/$(date --rfc-3339=seconds)/g" ./deployment/.ebextensions/environment.config
-          sed -i s/prod_image_digest_value/${{ needs.check_image.outputs.image_digest }}/g ./deployment/.ebextensions/environment.config
-          sed -i s/prod_image_creation_value/${{ needs.check_image.outputs.image_timestamp }}/g ./deployment/.ebextensions/environment.config
-          sed -i s/prod_image_tag_value/${{ inputs.image_tag }}/g ./deployment/.ebextensions/environment.config
+          sed -i s/prod_image_digest_value/${NEEDS_CHECK_IMAGE_OUTPUTS_IMAGE_DIGEST}/g ./deployment/.ebextensions/environment.config
+          sed -i s/prod_image_creation_value/${NEEDS_CHECK_IMAGE_OUTPUTS_IMAGE_TIMESTAMP}/g ./deployment/.ebextensions/environment.config
+          sed -i s/prod_image_tag_value/${INPUTS_IMAGE_TAG}/g ./deployment/.ebextensions/environment.config
           sed -i s/plugin_env_1_value/plugin_1/g ./deployment/.ebextensions/environment.config
           sed -i s/plugin_env_2_value/plugin_2/g ./deployment/.ebextensions/environment.config
           sed -i s/plugin_env_3_value/plugin_3/g ./deployment/.ebextensions/environment.config
           cat ./deployment/.ebextensions/environment.config
+        env:
+          NEEDS_CHECK_IMAGE_OUTPUTS_IMAGE_DIGEST: ${{ needs.check_image.outputs.image_digest }}
+          NEEDS_CHECK_IMAGE_OUTPUTS_IMAGE_TIMESTAMP: ${{ needs.check_image.outputs.image_timestamp }}
 
       - name: Install Python 3.9
-        uses: actions/setup-python@v6
+        uses: actions/setup-python@v6.3.0
         with:
           python-version-file: "pyproject.toml"
 
@@ -202,14 +221,16 @@ jobs:
       - name: Determine EBS version name
         id: version
         run: |
-          echo "VERSION_NAME=${{ inputs.image_tag }}-${{ needs.config.outputs.short_sha }}-$(date +%Y%m%d_%H%M%S_%N)" >> $GITHUB_OUTPUT
+          echo "VERSION_NAME=${INPUTS_IMAGE_TAG}-${NEEDS_CONFIG_OUTPUTS_SHORT_SHA}-$(date +%Y%m%d_%H%M%S_%N)" >> $GITHUB_OUTPUT
+        env:
+          NEEDS_CONFIG_OUTPUTS_SHORT_SHA: ${{ needs.config.outputs.short_sha }}
 
       - name: Deploy to beanstalk (Docker) using scripts/eb_deploy.py
         run: |
           cd deployment
           git add .
           git status
-          uv run python ../scripts/eb_deploy.py ${{ inputs.environment }} docker
+          uv run python ../scripts/eb_deploy.py ${INPUTS_ENVIRONMENT} docker
         env:
           # VERSION_NAME is the ID of the package generated by EBS that's gonna be deployed. It needs to be unique, otherwise an old package will be reployed
           VERSION_NAME: ${{ steps.version.outputs.VERSION_NAME }}
@@ -221,14 +242,14 @@ jobs:
         run: uv cache prune --ci
 
       - name: Slack deployment success notification
-        uses: rtCamp/action-slack-notify@v2
+        uses: rtCamp/action-slack-notify@v2.4.1
         env:
           SLACK_COLOR: ${{ job.status }}
           SLACK_TITLE: Iaso ${{ inputs.image_tag }} successfully deployed on ${{ inputs.environment }}
         if: success()
 
       - name: Slack deployment failure notification
-        uses: rtCamp/action-slack-notify@v2
+        uses: rtCamp/action-slack-notify@v2.4.1
         env:
           SLACK_COLOR: ${{ job.status }}
           SLACK_TITLE: Deployment failure Iaso ${{ inputs.image_tag }} - ${{ inputs.environment }}

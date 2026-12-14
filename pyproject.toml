@@ -1,0 +1,15 @@
+# Tooling for this repository's own CI (not used by the reusable workflows IASO calls).
+# Tools are pinned here and hash-locked in uv.lock, then run with
+# `uv run --only-group <group> --locked <tool>` so CI never resolves a fresh release.
+[project]
+name = "iaso-ci"
+version = "0.0.0"
+requires-python = ">=3.12"
+
+[dependency-groups]
+lint = ["zizmor==1.33.1"]
+
+[tool.uv]
+package = false
+# Supply-chain cooldown: ignore releases younger than a week when (re)locking.
+exclude-newer = "7 days"
