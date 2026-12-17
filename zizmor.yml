@@ -3,5 +3,5 @@ rules:
   adhoc-packages:
     ignore:
       # `npm install --global npm@${NPM_VERSION}`: npm is pinned to an exact version via NPM_VERSION.
-      - tests.yml:133
-      - tests.yml:368
+      - tests.yml:134
+      - tests.yml:375
