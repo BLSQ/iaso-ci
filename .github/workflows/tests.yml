@@ -36,7 +36,7 @@ env:
   DJANGO_SUPERUSER_USERNAME: iaso
   NODE_VERSION: 22.23.4
   NPM_VERSION: 11.19.0
-  PLUGINS: ${{ (inputs.plugin_name == '' || contains(fromJSON('["wfp","wfp_auth", "polio"]'), inputs.plugin_name)) && 'wfp,wfp_auth,polio' || format('wfp,wfp_auth,polio,{0}', inputs.plugin_name) }}
+  PLUGINS: ${{ (inputs.plugin_name == '' || contains(fromJSON('["wfp","wfp_auth"]'), inputs.plugin_name)) && 'wfp,wfp_auth' || format('wfp,wfp_auth,{0}', inputs.plugin_name) }}
   RDS_DB_NAME: github_actions
   RDS_HOSTNAME: localhost
   RDS_PASSWORD: postgres
