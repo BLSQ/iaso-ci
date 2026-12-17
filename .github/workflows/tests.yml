@@ -13,12 +13,12 @@ on:
         description: Plugin branch to test
         required: false
         type: string
-        default: ""
+        default: ''
       plugin_name:
         description: Plugin name (scopes lint/format to plugins/<plugin>/)
         required: false
         type: string
-        default: ""
+        default: ''
 
 permissions:
   contents: read
@@ -53,7 +53,7 @@ jobs:
       - name: Checkout IASO code
         uses: actions/checkout@v6.1.0
         with:
-          repository: "BLSQ/iaso"
+          repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
           persist-credentials: false
 
@@ -161,7 +161,7 @@ jobs:
         uses: rtCamp/action-slack-notify@v2.4.1
         env:
           SLACK_USERNAME: ${{ github.workflow }}
-          SLACK_ICON_EMOJI: ":robot_face:"
+          SLACK_ICON_EMOJI: ':robot_face:'
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_CHANNEL: iaso-dev
           SLACK_COLOR: ${{ job.status }}
@@ -185,33 +185,11 @@ jobs:
           - 5432:5432
         # needed because the postgres container does not provide a health check
         options: --health-cmd pg_isready --health-interval 2s --health-timeout 5s --health-retries 30
-      couchdb:
-        image: couchdb:1.7@sha256:51262a1b4a8c26915badf3431dc0734495da5e0017c3054c0548628b07d626de
-        ports:
-          - 5984:5984
-        env:
-          COUCHDB_USER: admin
-          COUCHDB_PASSWORD: secret
-      redis:
-        image: redis:3.2@sha256:7b0a40301bc1567205e6461c5bf94c38e1e1ad0169709e49132cafc47f6b51f3
-        ports:
-          - 6379:6379
-        # Set health checks to wait until redis has started
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-    env:
-      COUCHDB_PASSWORD: secret
-      COUCHDB_URL: "http://localhost:5984"
-      COUCHDB_USER: admin
-      REDIS_HOST: localhost
     steps:
       - name: Checkout IASO code
         uses: actions/checkout@v6.1.0
         with:
-          repository: "BLSQ/iaso"
+          repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
           persist-credentials: false
 
@@ -246,7 +224,7 @@ jobs:
         uses: astral-sh/setup-uv@v8.1.0
         with:
           enable-cache: true
-          cache-dependency-glob: "uv.lock"
+          cache-dependency-glob: 'uv.lock'
           cache-suffix: tests
           save-cache: 'false'
 
@@ -293,7 +271,7 @@ jobs:
         uses: rtCamp/action-slack-notify@v2.4.1
         env:
           SLACK_USERNAME: ${{ github.workflow }}
-          SLACK_ICON_EMOJI: ":robot_face:"
+          SLACK_ICON_EMOJI: ':robot_face:'
           SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
           SLACK_CHANNEL: iaso-dev
           SLACK_COLOR: ${{ job.status }}
@@ -309,7 +287,7 @@ jobs:
       - name: Checkout IASO code
         uses: actions/checkout@v6.1.0
         with:
-          repository: "BLSQ/iaso"
+          repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
           persist-credentials: false
 
@@ -360,7 +338,7 @@ jobs:
       - name: Checkout IASO code
         uses: actions/checkout@v6.1.0
         with:
-          repository: "BLSQ/iaso"
+          repository: 'BLSQ/iaso'
           ref: ${{ inputs.iaso_branch }}
           persist-credentials: false
 
