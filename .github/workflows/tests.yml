@@ -36,7 +36,7 @@ env:
   DJANGO_SUPERUSER_USERNAME: iaso
   NODE_VERSION: 22.23.4
   NPM_VERSION: 11.19.0
-  # Trypelim runs with its own plugin only, like on its servers (see the "Remove the wfp plugins" step).
+  # Trypelim runs with its own plugin only, like on its servers (see the "Compute test labels" step).
   PLUGINS: ${{ inputs.plugin_name == 'trypelim' && 'trypelim' || ((inputs.plugin_name == '' || contains(fromJSON('["wfp","wfp_auth"]'), inputs.plugin_name)) && 'wfp,wfp_auth' || format('wfp,wfp_auth,{0}', inputs.plugin_name)) }}
   RDS_DB_NAME: github_actions
   RDS_HOSTNAME: localhost
@@ -261,18 +261,24 @@ jobs:
             echo "parallelization=--parallel auto" >> $GITHUB_OUTPUT
           fi
 
-      - name: Remove the wfp plugins
+      - name: Compute test labels - leave out the wfp plugins for trypelim
         # Django discovers the tests of every folder in plugins/, and the wfp tests fail to import when the wfp
-        # plugins aren't enabled.
-        if: inputs.plugin_name == 'trypelim'
-        run: rm -rf plugins/wfp plugins/wfp_auth
+        # plugins aren't enabled. The folders have to stay, because hat/settings.py imports from plugins/wfp.
+        id: compute_test_labels
+        run: |
+          if [ "${INPUTS_PLUGIN_NAME}" = "trypelim" ]; then
+            echo "test_labels=iaso hat dynamic_fields django_sql_dashboard_export plugins.trypelim plugins.template" >> $GITHUB_OUTPUT
+          else
+            echo "test_labels=" >> $GITHUB_OUTPUT
+          fi
 
       - name: Django tests
         env:
           PARALLELIZATION: ${{ steps.compute_parallelization.outputs.parallelization }}
           EXCLUSION_TAGS: ${{ steps.compute_exclusion_tags.outputs.exclusion_tags }}
+          TEST_LABELS: ${{ steps.compute_test_labels.outputs.test_labels }}
         run: |
-          uv run python -W "ignore" manage.py test ${PARALLELIZATION} ${EXCLUSION_TAGS}
+          uv run python -W "ignore" manage.py test ${PARALLELIZATION} ${EXCLUSION_TAGS} ${TEST_LABELS}
 
       - name: Slack notification
         uses: rtCamp/action-slack-notify@v2.4.1

@@ -4,4 +4,4 @@ rules:
     ignore:
       # `npm install --global npm@${NPM_VERSION}`: npm is pinned to an exact version via NPM_VERSION.
       - tests.yml:134
-      - tests.yml:375
+      - tests.yml:381
