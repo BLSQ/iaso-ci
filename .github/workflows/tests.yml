@@ -394,6 +394,8 @@ jobs:
   setuper:
     name: setuper
     needs: [ uv_cache ]
+    # Skip the setuper for trypelim, which doesn't rely on its demo data.
+    if: inputs.plugin_name != 'trypelim'
     runs-on: ubuntu-24.04
     services:
       postgres:
